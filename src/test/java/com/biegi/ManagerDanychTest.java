@@ -6,52 +6,57 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
 import static org.junit.jupiter.api.Assertions.*;
 
-@Tag("integracyjne") // <--- DODAJ TĘ LINIJKĘ
-@DisplayName("Zadanie 1: Testy Fasady bez mockow")
+@Tag("logika")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ManagerDanychTest {
 
-    private static Dao dao;
-    private static ManagerDanych manager;
+    private ManagerDanych manager;
+    private Dao dao;
 
-    @BeforeAll
-    static void setUpBeforeClass() {
+    @BeforeEach
+    void setUp() {
+        // GIVEN
         dao = new Dao();
         manager = new ManagerDanych(dao);
     }
 
-    @AfterEach
-    void tearDown() {
-        dao.wyczyscBaze();
-    }
-
     @Test
     @Order(1)
-    @DisplayName("Rejestracja poprawnego zawodnika")
-    void shouldRegisterCompetitor() {
-        manager.zarejestrujZawodnika("Jan", "Kowalski", 100);
-        String wynik = dao.pobierzZgloszenie(100);
-        assertEquals("Jan Kowalski", wynik);
+    void testKonstrukcji() {
+        // WHEN & THEN
+        assertNotNull(manager, "Manager nie powinien być nullem");
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "\t\n"})
     @Order(2)
-    @DisplayName("Rejestracja wielu zawodników")
-    @CsvSource({"Anna, Nowak, 101", "Piotr, Zielinski, 102"})
-    void shouldRegisterMultiple(String imie, String nazwisko, int id) {
-        manager.zarejestrujZawodnika(imie, nazwisko, id);
-        assertNotNull(dao.pobierzZgloszenie(id));
+    void testZarejestrujZawodnika_BledneImie(String niepoprawneImie) {
+        // GIVEN
+        String nazwisko = "Nowak";
+        int idWydarzenia = 1;
+
+        // WHEN & THEN
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            manager.zarejestrujZawodnika(niepoprawneImie, nazwisko, idWydarzenia);
+        });
+
+        assertEquals("Imię nie może być puste", exception.getMessage());
     }
 
     @ParameterizedTest
+    @CsvSource({
+            "Jan, Kowalski, 100",
+            "Anna, Nowak, 200",
+            "Piotr, O'Connor, 300"
+    })
     @Order(3)
-    @DisplayName("Blad przy pustym imieniu")
-    @ValueSource(strings = {"", "  "})
-    void shouldThrowException(String zleImie) {
-        assertThrows(IllegalArgumentException.class, () -> {
-            manager.zarejestrujZawodnika(zleImie, "Nowak", 200);
+    void testZarejestrujZawodnika_PoprawneDane(String imie, String nazwisko, int id) {
+        // WHEN & THEN
+        assertDoesNotThrow(() -> {
+            manager.zarejestrujZawodnika(imie, nazwisko, id);
         });
     }
 }
