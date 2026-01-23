@@ -2,8 +2,8 @@ package com.biegi.model;
 
 public class Zawodnik {
 
-    private String imie;
-    private String nazwisko;
+    private final String imie;
+    private final String nazwisko;
 
     public Zawodnik(String imie, String nazwisko) {
         this.imie = imie;
